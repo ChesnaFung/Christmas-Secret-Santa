@@ -31,6 +31,7 @@ export interface PublicParticipant {
   id: string;
   name: string;
   ornament: OrnamentId;
+  wish?: string;
   created_at: string;
 }
 

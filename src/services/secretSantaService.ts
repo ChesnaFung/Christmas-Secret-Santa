@@ -60,6 +60,7 @@ function toPublicParticipant(p: StoredParticipant): PublicParticipant {
     id: p.id,
     name: p.name,
     ornament: p.ornament,
+    wish: p.wish,
     created_at: p.created_at,
   };
 }

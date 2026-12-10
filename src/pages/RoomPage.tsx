@@ -483,7 +483,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      禮物願望描述 *（抽籤前其他人睇唔到）
+                      禮物願望描述 *（會匿名顯示喺聖誕樹上）
                     </label>
                     <textarea
                       required

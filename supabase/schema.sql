@@ -97,7 +97,7 @@ begin
 end;
 $$;
 
--- 5. RPC: Get Safe Public Room State (no wishes, no PINs, no assignments)
+-- 5. RPC: Get Safe Public Room State (no PINs, no assignments)
 create or replace function public.get_room_state(p_code text)
 returns jsonb
 language plpgsql
@@ -122,6 +122,7 @@ begin
         'id', p.id,
         'name', p.name,
         'ornament', p.ornament,
+        'wish', p.wish,
         'created_at', p.created_at
       )
       order by p.created_at asc
@@ -205,6 +206,7 @@ begin
     'id', v_participant.id,
     'name', v_participant.name,
     'ornament', v_participant.ornament,
+    'wish', v_participant.wish,
     'created_at', v_participant.created_at
   );
 end;

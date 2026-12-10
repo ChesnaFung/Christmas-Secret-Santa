@@ -607,7 +607,7 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
                 }
                 style={{ animationDelay: `${delayMs}ms` }}
                 className="animate-sway-ornament group flex flex-col items-center focus:outline-none"
-                title={`${participant.name} (${ornament.label})`}
+                title={`${ornament.label} — 撳開睇神秘願望`}
               >
                 <span
                   style={
@@ -628,15 +628,6 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
                     showHook
                     className="h-10 w-10 drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]"
                   />
-                </span>
-                <span
-                  className={`-mt-0.5 max-w-[88px] truncate rounded-full border px-2 py-0.5 text-[11px] font-medium shadow-md backdrop-blur-sm transition ${
-                    isSelected
-                      ? 'border-amber-300/70 bg-amber-950/90 text-amber-100'
-                      : 'border-white/15 bg-slate-950/85 text-slate-100 group-hover:border-amber-300/40'
-                  }`}
-                >
-                  {participant.name}
                 </span>
               </button>
             </div>
@@ -669,19 +660,19 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
                   className="h-8 w-8"
                 />
               </span>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="font-semibold text-amber-200">
-                    {selectedParticipant.name}
+                    匿名願望
                   </p>
                   <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">
                     {getOrnamentOption(selectedParticipant.ornament).label}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-slate-300">
-                  {status === 'collecting'
-                    ? '已掛上秘密願望（抽籤後抽中佢嘅人先睇到內容）'
-                    : '願望已鎖定 🔒（請用自己嘅 4 位 PIN 拆開抽籤結果）'}
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-100">
+                  {selectedParticipant.wish?.trim()
+                    ? selectedParticipant.wish
+                    : '（暫時未有願望內容）'}
                 </p>
               </div>
             </div>
@@ -700,28 +691,18 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
       <div className="mt-4 w-full max-w-[440px]">
         <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
           <span>樹上參加者 ({participants.length} 人)</span>
-          {participants.length > 0 && <span>撳裝飾品可查看狀態</span>}
+          {participants.length > 0 && <span>撳樹上裝飾可睇匿名願望</span>}
         </div>
         {participants.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {participants.map((p) => {
-              const isSelected = selectedId === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setSelectedId(isSelected ? null : p.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${
-                    isSelected
-                      ? 'border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-sm'
-                      : 'border-white/10 bg-white/5 text-slate-200 hover:border-white/20 hover:bg-white/10'
-                  }`}
-                >
-                  <OrnamentIcon id={p.ornament} className="h-4 w-4 shrink-0" />
-                  <span>{p.name}</span>
-                </button>
-              );
-            })}
+            {participants.map((p) => (
+              <span
+                key={p.id}
+                className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200"
+              >
+                {p.name}
+              </span>
+            ))}
           </div>
         )}
       </div>
