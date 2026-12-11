@@ -1,3 +1,4 @@
+import { getTranslations } from '../i18n/translations';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   AssignmentResult,
@@ -49,9 +50,10 @@ function normalizeCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
-function assertFourDigitPin(pin: string, label = 'PIN'): void {
+function assertFourDigitPin(pin: string, label?: string): void {
+  const errors = getTranslations().errors;
   if (!/^\d{4}$/.test(pin)) {
-    throw new Error(`${label} 必須為 4 位數字`);
+    throw new Error(errors.pinMustBeFourDigits(label ?? errors.pinLabelDefault));
   }
 }
 
@@ -78,22 +80,23 @@ function toPublicRoom(r: StoredRoom): Room {
 }
 
 function translateRpcError(message: string): Error {
+  const errors = getTranslations().errors;
   const lower = message.toLowerCase();
-  if (lower.includes('room not found')) return new Error('搵唔到呢個房間代碼');
+  if (lower.includes('room not found')) return new Error(errors.roomNotFound);
   if (lower.includes('already locked') || lower.includes('already been drawn')) {
-    return new Error('房間已經鎖定並完成抽籤');
+    return new Error(errors.alreadyDrawn);
   }
   if (lower.includes('already on the tree')) {
-    return new Error('呢個名已經喺聖誕樹上，請用其他名或揀「修改願望」');
+    return new Error(errors.nameAlreadyOnTree);
   }
   if (lower.includes('invalid name or pin')) {
-    return new Error('名稱或 4 位 PIN 唔正確');
+    return new Error(errors.invalidNameOrPin);
   }
   if (lower.includes('invalid host pin')) {
-    return new Error('房主 PIN 唔正確');
+    return new Error(errors.invalidHostPin);
   }
   if (lower.includes('at least 2 participants')) {
-    return new Error('最少需要 2 位參加者先可以抽籤');
+    return new Error(errors.needAtLeastTwo);
   }
   return new Error(message);
 }
@@ -108,9 +111,10 @@ export const secretSantaService = {
     budget: string,
     hostPin: string,
   ): Promise<Room> {
+    const errors = getTranslations().errors;
     const cleanTitle = title.trim();
-    if (!cleanTitle) throw new Error('請輸入房間名稱');
-    assertFourDigitPin(hostPin, '房主 PIN');
+    if (!cleanTitle) throw new Error(errors.enterRoomTitle);
+    assertFourDigitPin(hostPin, errors.hostPinLabel);
 
     if (supabase) {
       const { data, error } = await supabase.rpc('create_room', {
@@ -141,8 +145,9 @@ export const secretSantaService = {
   },
 
   async getRoomState(code: string): Promise<RoomState> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
-    if (!normalized) throw new Error('請輸入房間代碼');
+    if (!normalized) throw new Error(errors.enterRoomCode);
 
     if (supabase) {
       const { data, error } = await supabase.rpc('get_room_state', {
@@ -154,7 +159,7 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
 
     return {
       room: toPublicRoom(room),
@@ -169,12 +174,13 @@ export const secretSantaService = {
     wish: string,
     pin: string,
   ): Promise<PublicParticipant> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
     const cleanName = name.trim();
     const cleanWish = wish.trim();
-    if (!cleanName) throw new Error('請輸入你的名稱');
-    if (!cleanWish) throw new Error('請寫下你的禮物願望');
-    assertFourDigitPin(pin, '個人 PIN');
+    if (!cleanName) throw new Error(errors.enterYourName);
+    if (!cleanWish) throw new Error(errors.enterYourWish);
+    assertFourDigitPin(pin, errors.personalPinLabel);
 
     if (supabase) {
       const { data, error } = await supabase.rpc('join_room', {
@@ -190,16 +196,16 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
     if (room.status !== 'collecting') {
-      throw new Error('房間已經鎖定並完成抽籤');
+      throw new Error(errors.alreadyDrawn);
     }
 
     const duplicate = room.participants.some(
       (p) => p.name.trim().toLowerCase() === cleanName.toLowerCase(),
     );
     if (duplicate) {
-      throw new Error('呢個名已經喺聖誕樹上，請用其他名或揀「修改願望」');
+      throw new Error(errors.nameAlreadyOnTree);
     }
 
     const participant: StoredParticipant = {
@@ -221,10 +227,11 @@ export const secretSantaService = {
     name: string,
     pin: string,
   ): Promise<MyWishResult> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
     const cleanName = name.trim();
-    if (!cleanName) throw new Error('請輸入你的名稱');
-    assertFourDigitPin(pin, '個人 PIN');
+    if (!cleanName) throw new Error(errors.enterYourName);
+    assertFourDigitPin(pin, errors.personalPinLabel);
 
     if (supabase) {
       const { data, error } = await supabase.rpc('get_my_wish', {
@@ -238,13 +245,13 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
 
     const me = room.participants.find(
       (p) => p.name.trim().toLowerCase() === cleanName.toLowerCase(),
     );
     if (!me || me.pin !== pin) {
-      throw new Error('名稱或 4 位 PIN 唔正確');
+      throw new Error(errors.invalidNameOrPin);
     }
 
     return {
@@ -262,12 +269,13 @@ export const secretSantaService = {
     ornament: OrnamentId,
     wish: string,
   ): Promise<MyWishResult> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
     const cleanName = name.trim();
     const cleanWish = wish.trim();
-    if (!cleanName) throw new Error('請輸入你的名稱');
-    if (!cleanWish) throw new Error('請寫下你的禮物願望');
-    assertFourDigitPin(pin, '個人 PIN');
+    if (!cleanName) throw new Error(errors.enterYourName);
+    if (!cleanWish) throw new Error(errors.enterYourWish);
+    assertFourDigitPin(pin, errors.personalPinLabel);
 
     if (supabase) {
       const { data, error } = await supabase.rpc('update_my_wish', {
@@ -283,16 +291,16 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
     if (room.status !== 'collecting') {
-      throw new Error('房間已經鎖定，唔可以再修改');
+      throw new Error(errors.roomLockedCannotEdit);
     }
 
     const me = room.participants.find(
       (p) => p.name.trim().toLowerCase() === cleanName.toLowerCase(),
     );
     if (!me || me.pin !== pin) {
-      throw new Error('名稱或 4 位 PIN 唔正確');
+      throw new Error(errors.invalidNameOrPin);
     }
 
     me.ornament = ornament;
@@ -311,8 +319,9 @@ export const secretSantaService = {
     hostPin: string,
     participantId: string,
   ): Promise<void> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
-    assertFourDigitPin(hostPin, '房主 PIN');
+    assertFourDigitPin(hostPin, errors.hostPinLabel);
 
     if (supabase) {
       const { error } = await supabase.rpc('remove_participant', {
@@ -326,12 +335,12 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
     if (room.status !== 'collecting') {
-      throw new Error('抽籤後唔可以刪除參加者');
+      throw new Error(errors.cannotRemoveAfterDraw);
     }
     if (room.hostPin !== hostPin) {
-      throw new Error('房主 PIN 唔正確');
+      throw new Error(errors.invalidHostPin);
     }
 
     room.participants = room.participants.filter((p) => p.id !== participantId);
@@ -339,8 +348,9 @@ export const secretSantaService = {
   },
 
   async drawRoom(code: string, hostPin: string): Promise<void> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
-    assertFourDigitPin(hostPin, '房主 PIN');
+    assertFourDigitPin(hostPin, errors.hostPinLabel);
 
     if (supabase) {
       const { error } = await supabase.rpc('draw_room', {
@@ -353,15 +363,15 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
     if (room.status !== 'collecting') {
-      throw new Error('房間已經鎖定並完成抽籤');
+      throw new Error(errors.alreadyDrawn);
     }
     if (room.hostPin !== hostPin) {
-      throw new Error('房主 PIN 唔正確');
+      throw new Error(errors.invalidHostPin);
     }
     if (room.participants.length < 2) {
-      throw new Error('最少需要 2 位參加者先可以抽籤');
+      throw new Error(errors.needAtLeastTwo);
     }
 
     // Fisher-Yates shuffle then cyclic shift guarantees a valid derangement
@@ -386,10 +396,11 @@ export const secretSantaService = {
     name: string,
     pin: string,
   ): Promise<AssignmentResult> {
+    const errors = getTranslations().errors;
     const normalized = normalizeCode(code);
     const cleanName = name.trim();
-    if (!cleanName) throw new Error('請選擇或輸入你的名稱');
-    assertFourDigitPin(pin, '個人 PIN');
+    if (!cleanName) throw new Error(errors.selectOrEnterName);
+    assertFourDigitPin(pin, errors.personalPinLabel);
 
     if (supabase) {
       const { data, error } = await supabase.rpc('get_my_assignment', {
@@ -403,21 +414,21 @@ export const secretSantaService = {
 
     const rooms = loadMockRooms();
     const room = rooms[normalized];
-    if (!room) throw new Error('搵唔到呢個房間代碼');
+    if (!room) throw new Error(errors.roomNotFound);
     if (room.status !== 'drawn') {
-      throw new Error('尚未進行抽籤');
+      throw new Error(errors.notDrawnYet);
     }
 
     const me = room.participants.find(
       (p) => p.name.trim().toLowerCase() === cleanName.toLowerCase(),
     );
     if (!me || me.pin !== pin) {
-      throw new Error('名稱或 4 位 PIN 唔正確');
+      throw new Error(errors.invalidNameOrPin);
     }
 
     const target = room.participants.find((p) => p.id === me.assignedTo);
     if (!target) {
-      throw new Error('搵唔到配對結果，請聯絡房主');
+      throw new Error(errors.assignmentNotFound);
     }
 
     return {

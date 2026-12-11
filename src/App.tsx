@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SnowfallBackground } from './components/SnowfallBackground';
+import { LanguageProvider } from './i18n/LanguageContext';
 import { LandingPage } from './pages/LandingPage';
 import { RoomPage } from './pages/RoomPage';
 
@@ -38,14 +39,16 @@ export function App() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-b from-slate-950 via-emerald-950/35 to-slate-950">
-      <SnowfallBackground />
-      {roomCode ? (
-        <RoomPage roomCode={roomCode} onBackHome={backHome} />
-      ) : (
-        <LandingPage onEnterRoom={enterRoom} />
-      )}
-    </div>
+    <LanguageProvider>
+      <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-b from-slate-950 via-emerald-950/35 to-slate-950">
+        <SnowfallBackground />
+        {roomCode ? (
+          <RoomPage roomCode={roomCode} onBackHome={backHome} />
+        ) : (
+          <LandingPage onEnterRoom={enterRoom} />
+        )}
+      </div>
+    </LanguageProvider>
   );
 }
 

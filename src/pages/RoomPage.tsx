@@ -15,8 +15,10 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { ChristmasTree } from '../components/ChristmasTree';
 import { GiftRevealCard } from '../components/GiftRevealCard';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { OrnamentIcon } from '../components/OrnamentIcon';
 import { getOrnamentOption, ORNAMENT_OPTIONS } from '../constants/ornaments';
+import { useI18n } from '../i18n/LanguageContext';
 import { secretSantaService } from '../services/secretSantaService';
 import type { AssignmentResult, OrnamentId, RoomState } from '../types';
 
@@ -28,6 +30,7 @@ interface RoomPageProps {
 type CollectingTab = 'join' | 'edit' | 'host';
 
 export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
+  const { language, t } = useI18n();
   const [roomState, setRoomState] = useState<RoomState | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -71,11 +74,11 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
       const data = await secretSantaService.getRoomState(roomCode);
       setRoomState(data);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '載入房間失敗');
+      setLoadError(err instanceof Error ? err.message : t.room.loadFailed);
     } finally {
       setLoading(false);
     }
-  }, [roomCode]);
+  }, [roomCode, t.room.loadFailed]);
 
   useEffect(() => {
     void fetchRoom();
@@ -88,7 +91,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setFeedback({ type: 'error', text: `請手動複製連結：${shareUrl}` });
+      setFeedback({ type: 'error', text: t.room.manualCopyLink(shareUrl) });
     }
   };
 
@@ -106,7 +109,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
       );
       setFeedback({
         type: 'success',
-        text: `已將 ${joinName.trim()} 嘅願望掛上聖誕樹！記得記低你嘅 4 位 PIN。`,
+        text: t.room.joinSuccess(joinName.trim()),
       });
       setJoinName('');
       setJoinWish('');
@@ -116,7 +119,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : '提交失敗',
+        text: err instanceof Error ? err.message : t.room.submitFailed,
       });
     } finally {
       setSubmittingJoin(false);
@@ -139,7 +142,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : '驗證失敗',
+        text: err instanceof Error ? err.message : t.room.verifyFailed,
       });
     } finally {
       setSubmittingEdit(false);
@@ -158,14 +161,14 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
         editOrnament,
         editWish,
       );
-      setFeedback({ type: 'success', text: '已更新你嘅願望同裝飾！' });
+      setFeedback({ type: 'success', text: t.room.updateWishSuccess });
       setEditLoaded(false);
       setEditPin('');
       await fetchRoom();
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : '更新失敗',
+        text: err instanceof Error ? err.message : t.room.updateFailed,
       });
     } finally {
       setSubmittingEdit(false);
@@ -174,7 +177,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
 
   const handleRemoveParticipant = async (participantId: string, name: string) => {
     if (!hostPin) {
-      setFeedback({ type: 'error', text: '請先輸入房主 4 位 PIN' });
+      setFeedback({ type: 'error', text: t.room.enterHostPinFirst });
       return;
     }
     setFeedback(null);
@@ -185,12 +188,12 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
         hostPin,
         participantId,
       );
-      setFeedback({ type: 'success', text: `已移除 ${name}` });
+      setFeedback({ type: 'success', text: t.room.removedParticipant(name) });
       await fetchRoom();
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : '移除失敗',
+        text: err instanceof Error ? err.message : t.room.removeFailed,
       });
     } finally {
       setSubmittingHost(false);
@@ -213,7 +216,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : '抽籤失敗',
+        text: err instanceof Error ? err.message : t.room.drawFailed,
       });
     } finally {
       setSubmittingHost(false);
@@ -235,7 +238,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
     } catch (err) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : '查看結果失敗',
+        text: err instanceof Error ? err.message : t.room.revealFailed,
       });
     } finally {
       setSubmittingReveal(false);
@@ -245,7 +248,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
   if (loading) {
     return (
       <div className="relative z-10 flex min-h-screen items-center justify-center text-slate-300">
-        載入緊聖誕樹房間... 🎄
+        {t.room.loading}
       </div>
     );
   }
@@ -255,7 +258,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
       <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <div className="max-w-sm rounded-2xl border border-rose-500/30 bg-slate-900/90 p-6">
           <p className="text-base font-semibold text-rose-200">
-            {loadError ?? '搵唔到呢個房間'}
+            {loadError ?? t.room.roomNotFoundFallback}
           </p>
           <button
             type="button"
@@ -263,7 +266,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20"
           >
             <ArrowLeft className="h-4 w-4" />
-            返回首頁
+            {t.room.backHome}
           </button>
         </div>
       </div>
@@ -282,7 +285,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
             type="button"
             onClick={onBackHome}
             className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
-            title="返回首頁"
+            title={t.room.backHome}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -303,32 +306,34 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
               >
                 {isDrawn ? (
                   <>
-                    <Lock className="h-3 w-3" /> 已抽籤鎖房
+                    <Lock className="h-3 w-3" /> {t.room.statusDrawn}
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-3 w-3" /> 收集願望中
+                    <Sparkles className="h-3 w-3" /> {t.room.statusCollecting}
                   </>
                 )}
               </span>
             </div>
             {room.budget && (
               <p className="mt-0.5 text-xs text-slate-400">
-                預算／備註：{room.budget}
+                {t.room.budgetPrefix}
+                {room.budget}
               </p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageSwitcher />
           <button
             type="button"
             onClick={() => void fetchRoom()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
-            title="重新整理樹上參加者"
+            title={t.room.refreshTitle}
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {t.room.refresh}
           </button>
           <button
             type="button"
@@ -337,11 +342,11 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5" /> 已複製連結
+                <Check className="h-3.5 w-3.5" /> {t.room.copied}
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" /> 複製邀請連結
+                <Copy className="h-3.5 w-3.5" /> {t.room.copyInviteLink}
               </>
             )}
           </button>
@@ -386,7 +391,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                   }`}
                 >
                   <Gift className="h-3.5 w-3.5" />
-                  掛上願望
+                  {t.room.tabJoin}
                 </button>
                 <button
                   type="button"
@@ -401,7 +406,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                   }`}
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  修改願望
+                  {t.room.tabEdit}
                 </button>
                 <button
                   type="button"
@@ -416,7 +421,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                   }`}
                 >
                   <Crown className="h-3.5 w-3.5" />
-                  房主抽籤
+                  {t.room.tabHost}
                 </button>
               </div>
 
@@ -425,7 +430,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                 <form onSubmit={handleJoinSubmit} className="space-y-4">
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      你的名稱 *
+                      {t.room.yourNameLabel}
                     </label>
                     <input
                       type="text"
@@ -433,14 +438,14 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                       maxLength={24}
                       value={joinName}
                       onChange={(e) => setJoinName(e.target.value)}
-                      placeholder="例如：Chesna"
+                      placeholder={t.room.namePlaceholder}
                       className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      揀一個聖誕樹裝飾 *
+                      {t.room.pickOrnamentLabel}
                     </label>
                     <div className="grid grid-cols-4 gap-2">
                       {ORNAMENT_OPTIONS.map((opt) => {
@@ -473,7 +478,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                               className="h-9 w-9 drop-shadow-md transition-transform duration-200 group-hover:scale-110"
                             />
                             <span className="mt-1.5 text-[11px] font-medium">
-                              {opt.label}
+                              {t.ornaments[opt.id]}
                             </span>
                           </button>
                         );
@@ -483,7 +488,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      禮物願望描述 *（會匿名顯示喺聖誕樹上）
+                      {t.room.wishLabel}
                     </label>
                     <textarea
                       required
@@ -491,14 +496,14 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                       maxLength={300}
                       value={joinWish}
                       onChange={(e) => setJoinWish(e.target.value)}
-                      placeholder="寫低你想要嘅禮物類型、喜好或者唔想要咩（例如：想要香薰蠟燭／實用文具，唔好食物）"
+                      placeholder={t.room.wishPlaceholder}
                       className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      自訂 4 位個人 PIN *（抽籤後用嚟睇結果）
+                      {t.room.personalPinLabel}
                     </label>
                     <input
                       type="password"
@@ -510,7 +515,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                       onChange={(e) =>
                         setJoinPin(e.target.value.replace(/\D/g, '').slice(0, 4))
                       }
-                      placeholder="4 位數字，例如：0815"
+                      placeholder={t.room.personalPinPlaceholder}
                       className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm tracking-widest text-white placeholder-slate-500 placeholder:tracking-normal focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
@@ -521,7 +526,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-sm font-semibold text-white shadow-lg transition hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50"
                   >
                     <Gift className="h-4 w-4" />
-                    {submittingJoin ? '掛緊上樹...' : '提交並掛上聖誕樹'}
+                    {submittingJoin ? t.room.submittingJoin : t.room.submitJoin}
                   </button>
                 </form>
               )}
@@ -532,24 +537,24 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                   {!editLoaded ? (
                     <form onSubmit={handleLoadMyWish} className="space-y-4">
                       <p className="text-xs text-slate-400">
-                        輸入你之前填嘅名同 4 位 PIN，就可以修改願望或轉裝飾品。
+                        {t.room.editIntro}
                       </p>
                       <div>
                         <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                          你的名稱
+                          {t.room.editNameLabel}
                         </label>
                         <input
                           type="text"
                           required
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          placeholder="例如：Chesna"
+                          placeholder={t.room.namePlaceholder}
                           className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
                         />
                       </div>
                       <div>
                         <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                          你的 4 位 PIN
+                          {t.room.editPinLabel}
                         </label>
                         <input
                           type="password"
@@ -563,7 +568,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                               e.target.value.replace(/\D/g, '').slice(0, 4),
                             )
                           }
-                          placeholder="4 位數字"
+                          placeholder={t.room.pinFourDigitsPlaceholder}
                           className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm tracking-widest text-white placeholder-slate-500 placeholder:tracking-normal focus:border-emerald-400 focus:outline-none"
                         />
                       </div>
@@ -572,21 +577,21 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                         disabled={submittingEdit}
                         className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
                       >
-                        {submittingEdit ? '驗證中...' : '載入我的願望'}
+                        {submittingEdit ? t.room.verifying : t.room.loadMyWish}
                       </button>
                     </form>
                   ) : (
                     <form onSubmit={handleSaveMyWish} className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-semibold text-amber-200">
-                          修改 {editName} 的願望
+                          {t.room.editingWishFor(editName)}
                         </span>
                         <button
                           type="button"
                           onClick={() => setEditLoaded(false)}
                           className="text-xs text-slate-400 hover:text-slate-200"
                         >
-                          取消
+                          {t.room.cancel}
                         </button>
                       </div>
                       <div className="grid grid-cols-4 gap-2">
@@ -620,7 +625,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                                 className="h-9 w-9 drop-shadow-md transition-transform duration-200 group-hover:scale-110"
                               />
                               <span className="mt-1.5 text-[11px] font-medium">
-                                {opt.label}
+                                {t.ornaments[opt.id]}
                               </span>
                             </button>
                           );
@@ -639,7 +644,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                         disabled={submittingEdit}
                         className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
                       >
-                        {submittingEdit ? '儲存中...' : '儲存修改'}
+                        {submittingEdit ? t.room.saving : t.room.saveChanges}
                       </button>
                     </form>
                   )}
@@ -652,16 +657,16 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                   <form onSubmit={handleDraw} className="space-y-4">
                     <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-3.5 text-xs text-amber-100">
                       <p className="font-semibold text-amber-300">
-                        ⚠️ 抽籤前請確認所有人已上樹
+                        {t.room.hostWarnTitle}
                       </p>
                       <p className="mt-1 text-amber-100/80">
-                        一旦開始抽籤，房間會即時鎖定，唔可以再加入或修改願望。
+                        {t.room.hostWarnBody}
                       </p>
                     </div>
 
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                        房主 4 位管理 PIN
+                        {t.room.hostPinLabel}
                       </label>
                       <input
                         type="password"
@@ -675,14 +680,14 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                             e.target.value.replace(/\D/g, '').slice(0, 4),
                           )
                         }
-                        placeholder="輸入開房時設定嘅 4 位 PIN"
+                        placeholder={t.room.hostPinPlaceholder}
                         className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm tracking-widest text-white placeholder-slate-500 placeholder:tracking-normal focus:border-amber-400 focus:outline-none"
                       />
                     </div>
 
                     {participants.length === 2 && (
                       <p className="text-xs text-amber-300">
-                        提示：目前只有 2 個人，抽籤會互相抽中對方（建議至少 3 人先更神秘）。
+                        {t.room.twoParticipantsHint}
                       </p>
                     )}
 
@@ -693,8 +698,8 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                     >
                       <Lock className="h-4 w-4" />
                       {submittingHost
-                        ? '抽籤中...'
-                        : `鎖定房間並開始抽籤 (${participants.length} 人)`}
+                        ? t.room.drawing
+                        : t.room.lockAndDraw(participants.length)}
                     </button>
                   </form>
 
@@ -702,7 +707,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                   {participants.length > 0 && (
                     <div className="border-t border-white/10 pt-4">
                       <p className="mb-2 text-xs font-medium text-slate-400">
-                        管理參加者（需先喺上面輸入房主 PIN）
+                        {t.room.manageParticipantsHint}
                       </p>
                       <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                         {participants.map((p) => (
@@ -724,7 +729,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                                 void handleRemoveParticipant(p.id, p.name)
                               }
                               className="rounded p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
-                              title={`移除 ${p.name}`}
+                              title={t.room.removeParticipantTitle(p.name)}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -742,10 +747,10 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
               <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4">
                 <h2 className="flex items-center gap-2 text-base font-bold text-emerald-200">
                   <Sparkles className="h-4 w-4 text-amber-300" />
-                  已經完成 Secret Santa 抽籤！
+                  {t.room.drawnTitle}
                 </h2>
                 <p className="mt-1 text-xs text-slate-300">
-                  揀返你自己個名同輸入 4 位個人 PIN，睇下你要買禮物俾邊個。記住保密！🤫
+                  {t.room.drawnSubtitle}
                 </p>
               </div>
 
@@ -753,7 +758,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                 <form onSubmit={handleReveal} className="space-y-4">
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      你係邊個？
+                      {t.room.whoAreYouLabel}
                     </label>
                     <select
                       required
@@ -761,10 +766,11 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                       onChange={(e) => setRevealName(e.target.value)}
                       className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
                     >
-                      <option value="">-- 請選擇你的名稱 --</option>
+                      <option value="">{t.room.selectNamePlaceholder}</option>
                       {participants.map((p) => (
                         <option key={p.id} value={p.name}>
-                          {getOrnamentOption(p.ornament).emoji} {p.name}
+                          {getOrnamentOption(p.ornament, language).emoji}{' '}
+                          {p.name}
                         </option>
                       ))}
                     </select>
@@ -772,7 +778,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                      你的 4 位個人 PIN
+                      {t.room.yourPersonalPinLabel}
                     </label>
                     <input
                       type="password"
@@ -786,7 +792,7 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                           e.target.value.replace(/\D/g, '').slice(0, 4),
                         )
                       }
-                      placeholder="4 位數字"
+                      placeholder={t.room.pinFourDigitsPlaceholder}
                       className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm tracking-widest text-white placeholder-slate-500 placeholder:tracking-normal focus:border-amber-400 focus:outline-none"
                     />
                   </div>
@@ -797,7 +803,9 @@ export function RoomPage({ roomCode, onBackHome }: RoomPageProps) {
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 py-3 text-sm font-semibold text-white shadow-lg transition hover:from-rose-400 hover:to-amber-400 disabled:opacity-50"
                   >
                     <Eye className="h-4 w-4" />
-                    {submittingReveal ? '解鎖中...' : '拆開我的抽籤結果'}
+                    {submittingReveal
+                      ? t.room.unlocking
+                      : t.room.revealResultBtn}
                   </button>
                 </form>
               ) : (

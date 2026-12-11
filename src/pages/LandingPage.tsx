@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Gift, KeyRound, PlusCircle, Sparkles, TreePine } from 'lucide-react';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useI18n } from '../i18n/LanguageContext';
 import { secretSantaService } from '../services/secretSantaService';
 
 interface LandingPageProps {
@@ -7,6 +9,7 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onEnterRoom }: LandingPageProps) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'create' | 'join'>('create');
 
   // Create room form
@@ -29,7 +32,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
       const room = await secretSantaService.createRoom(title, budget, hostPin);
       onEnterRoom(room.code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '建立房間失敗');
+      setError(err instanceof Error ? err.message : t.landing.createFailed);
     } finally {
       setCreating(false);
     }
@@ -43,7 +46,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
       const state = await secretSantaService.getRoomState(roomCode);
       onEnterRoom(state.room.code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '無法進入房間');
+      setError(err instanceof Error ? err.message : t.landing.joinFailed);
     } finally {
       setJoining(false);
     }
@@ -53,17 +56,21 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
 
   return (
     <div className="relative z-10 mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-12">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <LanguageSwitcher />
+      </div>
+
       {/* Hero */}
       <div className="mb-8 text-center">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
           <Sparkles className="h-3.5 w-3.5" />
-          Secret Santa · 聖誕交換禮物
+          {t.landing.badge}
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-          掛上願望，抽個神秘聖誕老人 🎄
+          {t.landing.heroTitle}
         </h1>
         <p className="mt-2.5 max-w-lg text-sm text-slate-300 sm:text-base">
-          每人揀一個裝飾掛上聖誕樹並寫低願望；集齊後由房主鎖房抽籤，只有抽中你嘅人先會睇到你想要咩！
+          {t.landing.heroSubtitle}
         </p>
       </div>
 
@@ -84,7 +91,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
             }`}
           >
             <PlusCircle className="h-4 w-4" />
-            開新房間
+            {t.landing.tabCreate}
           </button>
           <button
             type="button"
@@ -99,7 +106,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
             }`}
           >
             <TreePine className="h-4 w-4" />
-            輸入代碼入房
+            {t.landing.tabJoin}
           </button>
         </div>
 
@@ -113,7 +120,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                活動 / 房間名稱 *
+                {t.landing.roomTitleLabel}
               </label>
               <input
                 type="text"
@@ -121,21 +128,21 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
                 maxLength={50}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="例如：2026 聖誕交換禮物 Party"
+                placeholder={t.landing.roomTitlePlaceholder}
                 className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                禮物預算 / 備註（選填）
+                {t.landing.budgetLabel}
               </label>
               <input
                 type="text"
                 maxLength={60}
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                placeholder="例如：HK$200 - $300，12月24日交換"
+                placeholder={t.landing.budgetPlaceholder}
                 className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
               />
             </div>
@@ -143,7 +150,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-300">
                 <KeyRound className="h-3.5 w-3.5 text-amber-400" />
-                房主 4 位管理 PIN *
+                {t.landing.hostPinLabel}
               </label>
               <input
                 type="password"
@@ -155,7 +162,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
                 onChange={(e) =>
                   setHostPin(e.target.value.replace(/\D/g, '').slice(0, 4))
                 }
-                placeholder="例如：1225（用嚟鎖房同開始抽籤）"
+                placeholder={t.landing.hostPinPlaceholder}
                 className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm tracking-widest text-white placeholder-slate-500 placeholder:tracking-normal focus:border-emerald-400 focus:outline-none"
               />
             </div>
@@ -166,14 +173,14 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-sm font-semibold text-white shadow-lg transition hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50"
             >
               <Gift className="h-4 w-4" />
-              {creating ? '建立緊房間...' : '建立聖誕樹房間'}
+              {creating ? t.landing.creatingBtn : t.landing.createBtn}
             </button>
           </form>
         ) : (
           <form onSubmit={handleJoin} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                6 位房間代碼 *
+                {t.landing.roomCodeLabel}
               </label>
               <input
                 type="text"
@@ -181,7 +188,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
                 maxLength={8}
                 value={roomCode}
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                placeholder="例如：XMAS26"
+                placeholder={t.landing.roomCodePlaceholder}
                 className="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-3 text-center text-lg font-bold tracking-[0.25em] text-amber-300 uppercase placeholder-slate-600 placeholder:text-sm placeholder:tracking-normal focus:border-emerald-400 focus:outline-none"
               />
             </div>
@@ -192,7 +199,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-sm font-semibold text-slate-950 shadow-lg transition hover:from-amber-400 hover:to-orange-400 disabled:opacity-50"
             >
               <TreePine className="h-4 w-4" />
-              {joining ? '搵緊房間...' : '進入聖誕樹房間'}
+              {joining ? t.landing.joiningBtn : t.landing.joinBtn}
             </button>
           </form>
         )}
@@ -206,9 +213,7 @@ export function LandingPage({ onEnterRoom }: LandingPageProps) {
           }`}
         />
         <span>
-          {isCloud
-            ? '雲端同步模式 (Supabase)'
-            : '本機 Demo 模式 (LocalStorage · 設定 .env 即轉雲端)'}
+          {isCloud ? t.landing.cloudMode : t.landing.localMode}
         </span>
       </div>
     </div>

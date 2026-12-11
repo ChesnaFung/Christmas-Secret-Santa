@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { getOrnamentOption } from '../constants/ornaments';
+import { useI18n } from '../i18n/LanguageContext';
 import type { PublicParticipant, RoomStatus } from '../types';
 import { OrnamentIcon } from './OrnamentIcon';
 
@@ -92,6 +93,7 @@ function computeOrnamentPositions(
 
 export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
   const uid = useId().replace(/:/g, '');
+  const { language, t } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const positioned = useMemo(
@@ -130,7 +132,7 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
         <svg
           viewBox="0 0 420 500"
           className="relative h-full w-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.5)]"
-          aria-label="聖誕樹同樹底禮物"
+          aria-label={t.tree.svgAriaLabel}
         >
           <defs>
             {/* Pine foliage gradients */}
@@ -607,7 +609,9 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
                 }
                 style={{ animationDelay: `${delayMs}ms` }}
                 className="animate-sway-ornament group flex flex-col items-center focus:outline-none"
-                title={`${ornament.label} — 撳開睇神秘願望`}
+                title={t.tree.ornamentTitle(
+                  getOrnamentOption(participant.ornament, language).label,
+                )}
               >
                 <span
                   style={
@@ -639,10 +643,10 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-8">
             <div className="rounded-2xl border border-amber-300/20 bg-slate-950/75 px-5 py-3.5 text-center shadow-xl backdrop-blur-md">
               <p className="text-sm font-semibold text-amber-200">
-                棵樹仲等緊第一個裝飾 ✨
+                {t.tree.emptyTitle}
               </p>
               <p className="mt-1 text-xs text-slate-300">
-                喺右邊揀個聖誕掛飾，掛上你嘅秘密願望！
+                {t.tree.emptySubtitle}
               </p>
             </div>
           </div>
@@ -663,16 +667,16 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="font-semibold text-amber-200">
-                    匿名願望
+                    {t.tree.anonymousWish}
                   </p>
                   <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">
-                    {getOrnamentOption(selectedParticipant.ornament).label}
+                    {getOrnamentOption(selectedParticipant.ornament, language).label}
                   </span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-100">
                   {selectedParticipant.wish?.trim()
                     ? selectedParticipant.wish
-                    : '（暫時未有願望內容）'}
+                    : t.tree.noWishYet}
                 </p>
               </div>
             </div>
@@ -681,7 +685,7 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
               onClick={() => setSelectedId(null)}
               className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-slate-200"
             >
-              關閉
+              {t.tree.close}
             </button>
           </div>
         </div>
@@ -690,8 +694,8 @@ export function ChristmasTree({ participants, status }: ChristmasTreeProps) {
       {/* Participant Count & Chips */}
       <div className="mt-4 w-full max-w-[440px]">
         <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-          <span>樹上參加者 ({participants.length} 人)</span>
-          {participants.length > 0 && <span>撳樹上裝飾可睇匿名願望</span>}
+          <span>{t.tree.participantsCount(participants.length)}</span>
+          {participants.length > 0 && <span>{t.tree.tapToViewWish}</span>}
         </div>
         {participants.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

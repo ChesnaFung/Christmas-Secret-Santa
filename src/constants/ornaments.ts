@@ -1,3 +1,4 @@
+import { getTranslations, type Language } from '../i18n/translations';
 import type { OrnamentId, OrnamentOption } from '../types';
 
 export const ORNAMENT_OPTIONS: OrnamentOption[] = [
@@ -11,8 +12,12 @@ export const ORNAMENT_OPTIONS: OrnamentOption[] = [
   { id: 'gift-box', label: '小禮物盒', emoji: '🎁', accentColor: '#ec4899' },
 ];
 
-export function getOrnamentOption(id: OrnamentId | string): OrnamentOption {
-  return (
-    ORNAMENT_OPTIONS.find((item) => item.id === id) ?? ORNAMENT_OPTIONS[0]
-  );
+export function getOrnamentOption(
+  id: OrnamentId | string,
+  lang?: Language,
+): OrnamentOption {
+  const option =
+    ORNAMENT_OPTIONS.find((item) => item.id === id) ?? ORNAMENT_OPTIONS[0];
+  const label = getTranslations(lang).ornaments[option.id] ?? option.label;
+  return { ...option, label };
 }

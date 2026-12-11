@@ -2,6 +2,7 @@ import confetti from 'canvas-confetti';
 import { EyeOff, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { getOrnamentOption } from '../constants/ornaments';
+import { useI18n } from '../i18n/LanguageContext';
 import type { AssignmentResult } from '../types';
 import { OrnamentIcon } from './OrnamentIcon';
 
@@ -14,6 +15,7 @@ type RevealStage = 'wrapped' | 'opening' | 'opened';
 
 export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
   const uid = useId().replace(/:/g, '');
+  const { language, t } = useI18n();
   const [stage, setStage] = useState<RevealStage>('wrapped');
   const timerRef = useRef<number | null>(null);
 
@@ -46,7 +48,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
     setStage('wrapped');
   };
 
-  const targetOrnament = getOrnamentOption(assignment.targetOrnament);
+  const targetOrnament = getOrnamentOption(assignment.targetOrnament, language);
 
   if (stage !== 'opened') {
     const isOpening = stage === 'opening';
@@ -65,7 +67,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
         <div className="relative z-10 flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-200">
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-            {assignment.myName} 嘅神秘禮物已送達
+            {t.gift.arrived(assignment.myName)}
           </span>
           <button
             type="button"
@@ -73,7 +75,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
             className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-slate-300 transition hover:bg-white/20 hover:text-white"
           >
             <EyeOff className="h-3.5 w-3.5" />
-            返回
+            {t.gift.back}
           </button>
         </div>
 
@@ -82,7 +84,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
           <button
             type="button"
             onClick={handleUnwrap}
-            aria-label="拆開秘密禮物"
+            aria-label={t.gift.unwrapAriaLabel}
             className="group relative flex flex-col items-center focus:outline-none"
           >
             <div
@@ -289,12 +291,12 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
 
             <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-5 py-2 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/25 transition group-hover:scale-105 group-hover:brightness-105">
               <Sparkles className="h-4 w-4" />
-              {isOpening ? '拆緊禮物...' : '撳禮物盒拆開結果！'}
+              {isOpening ? t.gift.unwrapping : t.gift.tapToUnwrap}
             </span>
           </button>
 
           <p className="mt-3 text-xs text-slate-400">
-            請確認身邊冇人偷睇先好拆開 🤫
+            {t.gift.privacyHint}
           </p>
         </div>
       </div>
@@ -318,17 +320,17 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-          {assignment.myName} 嘅秘密任務
+          {t.gift.secretMission(assignment.myName)}
         </span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleReplay}
             className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1 text-xs text-slate-300 transition hover:bg-white/15 hover:text-white"
-            title="重播拆禮物動畫"
+            title={t.gift.replayTitle}
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            重播
+            {t.gift.replay}
           </button>
           <button
             type="button"
@@ -336,7 +338,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
             className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-slate-200 transition hover:bg-white/20"
           >
             <EyeOff className="h-3.5 w-3.5" />
-            隱藏結果
+            {t.gift.hideResult}
           </button>
         </div>
       </div>
@@ -353,13 +355,13 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
         </div>
         <div className="min-w-0">
           <p className="text-xs font-medium text-amber-200/80">
-            你要準備聖誕禮物俾：
+            {t.gift.prepareGiftFor}
           </p>
           <p className="mt-0.5 truncate text-2xl font-bold tracking-tight text-amber-100 sm:text-3xl">
             {assignment.targetName}
           </p>
           <span className="mt-1 inline-block rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-slate-300">
-            掛飾：{targetOrnament.label}
+            {t.gift.ornamentLabel(targetOrnament.label)}
           </span>
         </div>
       </div>
@@ -369,7 +371,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
         <div className="mb-2 flex items-center gap-2 border-b border-white/10 pb-2">
           <OrnamentIcon id="gift-box" className="h-5 w-5 shrink-0" />
           <p className="text-xs font-semibold tracking-wide text-emerald-300">
-            對方嘅禮物願望清單
+            {t.gift.wishlistTitle}
           </p>
         </div>
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
@@ -378,7 +380,7 @@ export function GiftRevealCard({ assignment, onHide }: GiftRevealCardProps) {
       </div>
 
       <p className="relative z-10 mt-3 text-center text-[11px] text-slate-400">
-        記得幫佢保守秘密，唔好俾對方發現你係佢嘅 Secret Santa！🤫
+        {t.gift.keepSecret}
       </p>
     </div>
   );
